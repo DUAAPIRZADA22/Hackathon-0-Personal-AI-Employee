@@ -1,0 +1,15 @@
+# Bronze Tier File Watcher
+# =========================
+# No external dependencies required.
+#
+# This script uses only Python standard library modules:
+#   - os: Operating system interfaces
+#   - time: Time-related functions
+#   - pathlib: Object-oriented filesystem paths
+#   - datetime: Date and time handling
+#   - typing: Type hints support
+#
+# Python 3.6+ required for pathlib and type hints.
+
+# No packages to install - just run:
+#   python file_watcher.py

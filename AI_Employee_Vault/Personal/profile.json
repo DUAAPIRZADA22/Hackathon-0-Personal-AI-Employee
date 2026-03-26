@@ -1,0 +1,47 @@
+{
+  "name": "AI Employee",
+  "version": "1.0.0",
+  "created": "2026-03-17",
+  "domains": {
+    "business": {
+      "vault": "AI_Employee_Vault_Business",
+      "tone": "professional",
+      "style": "concise"
+    },
+    "personal": {
+      "vault": "AI_Employee_Vault_Personal",
+      "tone": "casual",
+      "style": "friendly"
+    }
+  },
+  "current_domain": "business",
+  "settings": {
+    "timezone": "America/New_York",
+    "language": "en",
+    "currency": "USD",
+    "date_format": "%Y-%m-%d",
+    "time_format": "%H:%M:%S"
+  },
+  "social_media": {
+    "linkedin": {
+      "enabled": true,
+      "default_hashtags": ["#AI", "#Automation", "#Tech"]
+    },
+    "twitter": {
+      "enabled": true,
+      "default_hashtags": ["#AI", "#Tech"]
+    },
+    "facebook": {
+      "enabled": true
+    },
+    "instagram": {
+      "enabled": true
+    }
+  },
+  "accounting": {
+    "currency": "USD",
+    "tax_rate": 0.0,
+    "invoice_prefix": "INV-",
+    "expense_prefix": "EXP-"
+  }
+}

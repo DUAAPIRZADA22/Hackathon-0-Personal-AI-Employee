@@ -1,0 +1,14 @@
+# Business MCP Server Requirements
+# Gold Tier - Production-ready MCP server for business operations
+
+# MCP Framework
+mcp>=1.0.0
+
+# Email
+smtplib-ssl>=1.0.0
+
+# LinkedIn Automation
+playwright>=1.40.0
+
+# Logging & Utilities
+python-dotenv>=1.0.0
