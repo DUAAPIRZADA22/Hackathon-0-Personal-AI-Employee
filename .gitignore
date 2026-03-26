@@ -1,7 +1,78 @@
-# Environment variables with credentials
-.env
+# ============================================
+# AI Employee - Git Ignore for Vault Synchronization
+# ============================================
+# This prevents sensitive files from being synced to GitHub
 
-# Python
+# ============================================
+# CREDENTIALS & SECRETS (NEVER COMMIT)
+# ============================================
+.env
+.env.local
+.env.*.local
+.env.production
+
+# API Keys & Tokens
+*_token.json
+*_credentials.json
+*_secrets.json
+tokens/
+credentials/
+secrets/
+
+# Session Files
+*.session
+*.session.json
+sessions/
+
+# OAuth & Authentication
+oauth_token.json
+auth_tokens.json
+*.oauth
+
+# ============================================
+# LOG FILES (EXCLUDE FROM GIT)
+# ============================================
+logs/
+*.log
+*.log.*
+*.log.[0-9]
+*.log.[0-9].gz
+
+# PM2 Logs
+.pm2/
+pm2-*.log
+pm2_logs/
+
+# Application Logs
+ai_employee.log
+gmail_watcher.log
+ralph_wiggum.log
+odoo_mcp.log
+scheduler.log
+
+# ============================================
+# TEMPORARY & CACHE FILES
+# ============================================
+*.tmp
+*.temp
+*.bak
+*.backup
+*.swp
+*.swo
+*~
+.cache/
+cache/
+tmp/
+temp/
+
+# Lock Files
+*.lock
+*.pid
+.lock
+
+# ============================================
+# PYTHON
+# ============================================
 __pycache__/
 *.py[cod]
 *$py.class
@@ -19,53 +90,176 @@ parts/
 sdist/
 var/
 wheels/
+pip-wheel-metadata/
 *.egg-info/
 .installed.cfg
 *.egg
 MANIFEST
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
 
 # Virtual Environment
 venv/
-ENV/
 env/
+ENV/
+.venv/
 
-# IDE
+# ============================================
+# NODE.JS
+# ============================================
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# ============================================
+# IDE & EDITOR
+# ============================================
 .vscode/
 .idea/
-*.swp
-*.swo
+*.sublime-project
+*.sublime-workspace
+.settings/
+*.code-workspace
+.history/
+
+# ============================================
+# OPERATING SYSTEM
+# ============================================
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+.Icon
+._*
+
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+*.stackdump
+[Dd]esktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# Linux
 *~
+.directory
 
-# Logs
-logs/*.log
-logs/*.json
-*.log
+# ============================================
+# PLAYWRIGHT
+# ============================================
+.playwright/
+playwright-*
+*.mp4
+webm_assets/
 
-# Obsidian workspace cache
+# ============================================
+# OBSIDIAN (KEEP VAULT SYNC, IGNORE CACHE)
+# ============================================
 .obsidian/workspace.json
 .obsidian/graph.json
+.obsidian/workspace-mobile.json
 
-# OS
-.DS_Store
-Thumbs.db
-desktop.ini
-
-# Temporary files
-*.tmp
-*.temp
-*.bak
-*.backup
-
-# Node modules
-node_modules/
-
-# Playwright
-.playwright/
-
-# Claude Code temp
-.claude/cache/
-
-# Database
+# ============================================
+# DATABASES
+# ============================================
 *.db
 *.sqlite
 *.sqlite3
+*.db-journal
+
+# ============================================
+# PROCESSED / TRACKING FILES
+# ============================================
+logs/processed_*.json
+logs/*.db
+*.processed
+
+# Tracking databases that change frequently
+logs/processed_emails.json
+logs/processed_tasks.json
+logs/scheduler_executions.json
+
+# ============================================
+# Claude Code & AI
+# ============================================
+.claude/cache/
+.claude/sessions/
+.claude/tmp/
+.claude/.active-plan/
+
+# ============================================
+# DYNAMIC VAULT CONTENT (EXCLUDE FROM GIT)
+# ============================================
+# These folders contain frequently changing task files
+# We sync the structure and reference files, but not the daily tasks
+
+AI_Employee_Vault/Inbox/*.md
+AI_Employee_Vault/Needs_Action/*.md
+AI_Employee_Vault/Errors/*.md
+AI_Employee_Vault/Done/*.md
+AI_Employee_Vault/Needs_Approval/*.md
+AI_Employee_Vault/Logs/*.md
+
+# Same for Business and Personal vaults
+AI_Employee_Vault_Business/Inbox/*.md
+AI_Employee_Vault_Business/Needs_Action/*.md
+AI_Employee_Vault_Business/Errors/*.md
+AI_Employee_Vault_Business/Done/*.md
+AI_Employee_Vault_Business/Logs/*.md
+
+AI_Employee_Vault_Personal/Inbox/*.md
+AI_Employee_Vault_Personal/Needs_Action/*.md
+AI_Employee_Vault_Personal/Errors/*.md
+AI_Employee_Vault_Personal/Done/*.md
+AI_Employee_Vault_Personal/Logs/*.md
+
+# Ralph chain files (auto-generated)
+AI_Employee_Vault/Needs_Action/ralph_chain_*.md
+
+# Email files (auto-generated from Gmail)
+AI_Employee_Vault/Inbox/email_*.md
+
+# Plan files (auto-generated)
+AI_Employee_Vault/Needs_Action/Plan_*.md
+
+# ============================================
+# SPECIFIC TO AI EMPLOYEE
+# ============================================
+# Test files
+test_*.txt
+test_*.md
+
+# Old backup files
+linkedin_post_*.txt
+
+# ============================================
+# ALLOW THESE (reference files to sync)
+# ============================================
+# Personal system files (tone, behavior, profile)
+!AI_Employee_Vault/Personal/
+!AI_Employee_Vault/Personal/profile.json
+!AI_Employee_Vault/Personal/tone.md
+!AI_Employee_Vault/Personal/behavior.md
+
+# Accounting
+!AI_Employee_Vault/Accounting/
+!AI_Employee_Vault/Accounting/*.md
+
+# Reports
+!AI_Employee_Vault/Reports/
+!AI_Employee_Vault/Reports/*.md
+
+# Business vault structure
+!AI_Employee_Vault_Business/
+!AI_Employee_Vault_Business/Accounting/
+!AI_Employee_Vault_Business/Reports/
+
+# Scripts (all tracked)
+!scripts/
