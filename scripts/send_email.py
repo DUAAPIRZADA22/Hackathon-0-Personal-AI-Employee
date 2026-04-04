@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
 """
 Gmail Send - Send real emails via SMTP with TLS.
+
+Platinum Tier Features:
+- DRY_RUN mode for testing
+- Rate limiting (max 10/hour)
+- Audit logging
 """
 
 import os
@@ -9,6 +14,18 @@ import smtplib
 import argparse
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
+from pathlib import Path
+
+# Add scripts to path for security module
+sys.path.insert(0, str(Path(__file__).parent))
+try:
+    from security import is_dry_run, log_dry_run, rate_limit_check, log_action
+except ImportError:
+    # Fallback if security module not available
+    def is_dry_run(): return os.environ.get("DRY_RUN", "false").lower() == "true"
+    def log_dry_run(action, details): print(f"[DRY RUN] {action}: {details}")
+    def rate_limit_check(action): return (True, "OK")
+    def log_action(*args, **kwargs): pass
 
 
 def send_email(to_address, subject, body):
@@ -18,6 +35,24 @@ def send_email(to_address, subject, body):
 
     if not email_address or not email_password:
         print("ERROR: EMAIL_ADDRESS and EMAIL_PASSWORD environment variables required")
+        sys.exit(1)
+
+    # Check DRY_RUN mode
+    if is_dry_run():
+        log_dry_run("send_email", {
+            "to": to_address,
+            "subject": subject,
+            "body": body[:100] + "..." if len(body) > 100 else body
+        })
+        log_action("email", to_address, {"subject": subject}, result="dry_run")
+        print("DRY_RUN: Would send email")
+        sys.exit(0)
+
+    # Check rate limit
+    allowed, message = rate_limit_check("email")
+    if not allowed:
+        print(f"RATE_LIMIT: {message}")
+        log_action("email", to_address, {"subject": subject}, result="rate_limited")
         sys.exit(1)
 
     try:
@@ -33,16 +68,20 @@ def send_email(to_address, subject, body):
             server.send_message(msg)
 
         print("EMAIL_SENT")
+        log_action("email", to_address, {"subject": subject}, result="success")
         sys.exit(0)
 
     except smtplib.SMTPAuthenticationError:
         print("ERROR: Authentication failed - check EMAIL_ADDRESS and EMAIL_PASSWORD")
+        log_action("email", to_address, {"subject": subject}, result="auth_error")
         sys.exit(1)
     except smtplib.SMTPException as e:
         print(f"ERROR: SMTP error - {e}")
+        log_action("email", to_address, {"subject": subject}, result=f"smtp_error: {e}")
         sys.exit(1)
     except Exception as e:
         print(f"ERROR: {e}")
+        log_action("email", to_address, {"subject": subject}, result=f"error: {e}")
         sys.exit(1)
 
 

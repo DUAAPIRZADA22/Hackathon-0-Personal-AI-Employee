@@ -295,7 +295,7 @@ def restart_process(process_config: Dict) -> Dict[str, Any]:
         # Check if it's running
         if process.poll() is None:  # Still running
             log(f"Successfully restarted {process_config['name']}", "INFO")
-            append_health_log(f"✓ Restarted {process_config['name']}", "SUCCESS")
+            append_health_log(f"[OK] Restarted {process_config['name']}", "SUCCESS")
             return {
                 "success": True,
                 "name": process_config["name"],
@@ -303,7 +303,7 @@ def restart_process(process_config: Dict) -> Dict[str, Any]:
             }
         else:
             log(f"Failed to restart {process_config['name']} (process exited)", "ERROR")
-            append_health_log(f"✗ Failed to restart {process_config['name']}", "ERROR")
+            append_health_log(f"[FAIL] Failed to restart {process_config['name']}", "ERROR")
             return {
                 "success": False,
                 "name": process_config["name"],
@@ -312,7 +312,7 @@ def restart_process(process_config: Dict) -> Dict[str, Any]:
 
     except Exception as e:
         log(f"Error restarting {process_config['name']}: {e}", "ERROR")
-        append_health_log(f"✗ Error restarting {process_config['name']}: {e}", "ERROR")
+        append_health_log(f"[FAIL] Error restarting {process_config['name']}: {e}", "ERROR")
         return {
             "success": False,
             "name": process_config["name"],
@@ -390,11 +390,11 @@ def run_health_check(auto_restart: bool = True) -> Dict[str, Any]:
         pids = status.get(f"{status_key}_pids", [])
 
         if is_up:
-            log(f"✓ {process_name}: Running (PIDs: {', '.join(pids) if pids else 'None'})")
-            append_health_log(f"✓ {process_name}: Running (PIDs: {', '.join(pids) if pids else 'None'})", "GOOD")
+            log(f"[OK] {process_name}: Running (PIDs: {', '.join(pids) if pids else 'None'})")
+            append_health_log(f"[OK] {process_name}: Running (PIDs: {', '.join(pids) if pids else 'None'})", "GOOD")
         else:
-            log(f"✗ {process_name}: DOWN")
-            append_health_log(f"✗ {process_name}: Not running", "WARNING")
+            log(f"[DOWN] {process_name}: NOT RUNNING")
+            append_health_log(f"[DOWN] {process_name}: Not running", "WARNING")
 
             # Auto-restart if enabled
             if auto_restart and process_config.get("critical", False):

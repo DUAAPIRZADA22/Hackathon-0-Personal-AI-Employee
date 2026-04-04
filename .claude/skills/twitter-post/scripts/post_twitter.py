@@ -14,14 +14,29 @@ from datetime import datetime
 from pathlib import Path
 
 # Load environment variables
-ENV_FILE = Path(__file__).parent.parent.parent / ".env"
-if ENV_FILE.exists():
+# Try to find .env file from project root
+possible_env_paths = [
+    Path(__file__).parent.parent.parent / ".env",  # From skill location
+    Path.cwd() / ".env",  # From current working directory
+    Path(__file__).parent.parent.parent.parent / ".env",  # One level up
+]
+
+ENV_FILE = None
+for path in possible_env_paths:
+    if path.exists():
+        ENV_FILE = path
+        break
+
+if ENV_FILE:
     with open(ENV_FILE, 'r') as f:
         for line in f:
             line = line.strip()
             if line and not line.startswith('#') and '=' in line:
                 key, value = line.split('=', 1)
                 os.environ[key.strip()] = value.strip()
+    print(f"[INFO] Loaded .env from: {ENV_FILE}")
+else:
+    print("[WARNING] .env file not found")
 
 # Configuration
 PROJECT_ROOT = Path(__file__).parent.parent.parent
@@ -64,23 +79,24 @@ Status: {status}
 
 
 def post_tweet(content: str) -> dict:
-    """Post tweet using Twitter MCP server."""
+    """Post tweet using Twitter API v2 with OAuth 2.0 User Context."""
     try:
         import requests
 
-        bearer_token = os.environ.get("TWITTER_BEARER_TOKEN")
+        access_token = os.environ.get("TWITTER_ACCESS_TOKEN")
 
-        if not bearer_token or bearer_token == "your_bearer_token_here":
+        if not access_token or access_token == "your-twitter-access-token":
             return {
                 "success": False,
-                "error": "TWITTER_BEARER_TOKEN not configured"
+                "error": "TWITTER_ACCESS_TOKEN not configured. Please generate OAuth 2.0 tokens from Twitter Developer Portal."
             }
 
         url = "https://api.twitter.com/2/tweets"
         payload = {"text": content}
 
+        # Use OAuth 2.0 Bearer Token (User Context Access Token)
         headers = {
-            "Authorization": f"Bearer {bearer_token}",
+            "Authorization": f"Bearer {access_token}",
             "Content-Type": "application/json"
         }
 

@@ -36,7 +36,7 @@ playwright>=1.40.0
 requests>=2.31.0
 
 # Odoo accounting integration
-odoorpc>=2.0.0
+odoorpc>=0.10.0
 
 # Twitter/X API
 tweepy>=4.14.0

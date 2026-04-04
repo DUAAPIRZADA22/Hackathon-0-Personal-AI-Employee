@@ -66,7 +66,7 @@ PACKAGES = {
     ],
     "gold": [
         "requests",
-        "odoorpc>=2.0.0",
+        "odoorpc>=0.10.0",
         "tweepy",
         "facebook-sdk",
     ],

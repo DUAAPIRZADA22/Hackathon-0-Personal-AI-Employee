@@ -93,37 +93,96 @@ class WhatsAppWatcher(BaseWatcher):
 
         try:
             with sync_playwright() as p:
+                # Ensure session directory exists
+                self.session_path.mkdir(parents=True, exist_ok=True)
+
                 # Launch browser with persistent context (keeps session)
+                # Use more reliable arguments for session persistence
                 context = p.chromium.launch_persistent_context(
                     user_data_dir=str(self.session_path),
-                    headless=True,
-                    args=['--no-sandbox', '--disable-setuid-sandbox']
+                    headless=False,  # Visible mode for reliability
+                    args=[
+                        '--no-sandbox',
+                        '--disable-setuid-sandbox',
+                        '--disable-infobars',
+                        '--disable-features=VizDisplayCompositor'
+                    ],
+                    # Important: Keep these settings for session to work
+                    accept_downloads=False,
+                    ignore_default_args=['--enable-automation'],
                 )
 
                 try:
-                    page = context.new_page()
-                    page.goto('https://web.whatsapp.com', timeout=30000)
+                    # Use existing page if available (helps with session)
+                    if len(context.pages) > 0:
+                        page = context.pages[0]
+                    else:
+                        page = context.new_page()
 
-                    # Wait for chat list to load
-                    page.wait_for_selector('[data-testid="chat-list"]', timeout=30000)
+                    # Set default timeout and navigation
+                    page.set_default_timeout(90000)
 
-                    # Find unread messages with urgent keywords
-                    unread_chats = page.query_selector_all('[data-testid="chat-list"] [aria-label*="unread"]')
+                    self.logger.info("Navigating to WhatsApp Web...")
+                    page.goto('https://web.whatsapp.com', timeout=90000, wait_until='domcontentloaded')
 
-                    for chat in unread_chats:
+                    # Wait for page to load
+                    page.wait_for_selector('body', timeout=30000)
+
+                    import time
+                    time.sleep(5)  # Initial wait
+
+                    # Check if QR code is shown (session not working)
+                    try:
+                        qr_selectors = [
+                            'canvas[aria-label*="Scan this QR code"]',
+                            'canvas[aria-label*="Scan QR"]',
+                        ]
+                        qr_visible = False
+                        for selector in qr_selectors:
+                            try:
+                                qr = page.query_selector(selector)
+                                if qr:
+                                    qr_visible = True
+                                    self.logger.warning("QR code visible - session not logged in!")
+                                    self.logger.warning("Please run: python scripts/whatsapp_setup_fixed.py")
+                                    break
+                            except:
+                                continue
+
+                        if qr_visible:
+                            self.logger.error("WhatsApp not logged in. Run setup script first.")
+                            return items
+
+                    except Exception as e:
+                        self.logger.debug(f"QR check error: {e}")
+
+                    # Wait for successful login indicators
+                    self.logger.info("Waiting for WhatsApp to load...")
+
+                    # Wait for chat list to appear
+                    try:
+                        page.wait_for_selector('[data-testid="chat-list"], [role="list"], [role="row"]', timeout=60000)
+                        time.sleep(5)  # Extra wait for messages to load
+                    except PlaywrightTimeout:
+                        self.logger.warning("Timeout waiting for chat list - may need to login")
+                        return items
+
+                    # Find all chat rows (current WhatsApp Web structure)
+                    all_chats = page.query_selector_all('[role="row"], [role="listitem"]')
+
+                    self.logger.info(f"Found {len(all_chats)} total chats")
+
+                    for chat in all_chats:
                         try:
                             # Get chat text
                             text = chat.inner_text().lower()
 
                             # Check for urgent keywords
                             if any(kw in text for kw in URGENT_KEYWORDS):
-                                # Get sender name
-                                sender_elem = chat.query_selector('[data-testid="conversation-title"]')
-                                sender = sender_elem.inner_text() if sender_elem else "Unknown"
-
-                                # Get message preview
-                                msg_elem = chat.query_selector('[data-testid="last-msg"]')
-                                message = msg_elem.inner_text() if msg_elem else text
+                                # Try to extract sender name from chat text
+                                lines = text.split('\n')
+                                sender = lines[0] if lines else "Unknown"
+                                message = '\n'.join(lines[1:]) if len(lines) > 1 else text
 
                                 # Create unique ID
                                 message_id = f"wa_{int(time.time())}_{sender.replace(' ', '_')}"

@@ -24,6 +24,16 @@ if ENV_FILE.exists():
                 key, value = line.split('=', 1)
                 os.environ[key.strip()] = value.strip()
 
+# Add scripts to path for security module
+sys.path.insert(0, str(Path(__file__).parent.parent.parent.parent / "scripts"))
+try:
+    from security import is_dry_run, log_dry_run, rate_limit_check, log_action
+except ImportError:
+    def is_dry_run(): return os.environ.get("DRY_RUN", "false").lower() == "true"
+    def log_dry_run(action, details): print(f"[DRY RUN] {action}: {details}")
+    def rate_limit_check(action): return (True, "OK")
+    def log_action(*args, **kwargs): pass
+
 # Configuration
 PROJECT_ROOT = Path(__file__).parent.parent.parent.parent
 WHATSAPP_LOG = PROJECT_ROOT / "AI_Employee_Vault" / "Logs" / "whatsapp.log"
@@ -79,6 +89,23 @@ def log_whatsapp_action(to_number: str, content: str, status: str, message_id: s
 
 def send_whatsapp_message(to_number: str, content: str) -> dict:
     """Send WhatsApp message via API."""
+
+    # Check DRY_RUN mode first
+    if is_dry_run():
+        log_dry_run("whatsapp_send", {
+            "to": to_number,
+            "content": content[:100] + "..." if len(content) > 100 else content,
+            "length": len(content)
+        })
+        log_action("whatsapp", to_number, {"content_length": len(content)}, result="dry_run")
+        return {"success": True, "dry_run": True}
+
+    # Check rate limit
+    allowed, message = rate_limit_check("whatsapp")
+    if not allowed:
+        log_action("whatsapp", to_number, {"content_length": len(content)}, result="rate_limited")
+        return {"success": False, "error": message}
+
     if not PHONE_NUMBER_ID:
         return {
             "success": False,
@@ -124,6 +151,7 @@ def send_whatsapp_message(to_number: str, content: str) -> dict:
             message_id = data.get("messages", [{}])[0].get("id")
 
             log_whatsapp_action(to_number, content, "success", message_id)
+            log_action("whatsapp", to_number, {"content_length": len(content)}, result="success")
 
             return {
                 "success": True,
@@ -133,6 +161,7 @@ def send_whatsapp_message(to_number: str, content: str) -> dict:
         else:
             error_msg = response.text
             log_whatsapp_action(to_number, content, f"failed: {error_msg}")
+            log_action("whatsapp", to_number, {"content_length": len(content)}, result=f"failed: {error_msg}")
 
             return {
                 "success": False,
@@ -141,6 +170,7 @@ def send_whatsapp_message(to_number: str, content: str) -> dict:
 
     except Exception as e:
         log_whatsapp_action(to_number, content, f"error: {str(e)}")
+        log_action("whatsapp", to_number, {"content_length": len(content)}, result=f"error: {str(e)}")
         return {"success": False, "error": str(e)}
 
 

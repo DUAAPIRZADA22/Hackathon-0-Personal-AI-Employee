@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
 """
 LinkedIn Post - Publish text posts using Playwright browser automation.
+
+Platinum Tier Features:
+- DRY_RUN mode for testing
+- Rate limiting (max 5/hour)
+- Audit logging
 """
 
 import os
@@ -20,6 +25,16 @@ if ENV_FILE.exists():
                 key, value = line.split('=', 1)
                 os.environ[key.strip()] = value.strip()
 
+# Add security module
+sys.path.insert(0, str(Path(__file__).parent))
+try:
+    from security import is_dry_run, log_dry_run, rate_limit_check, log_action
+except ImportError:
+    def is_dry_run(): return os.environ.get("DRY_RUN", "false").lower() == "true"
+    def log_dry_run(action, details): print(f"[DRY RUN] {action}: {details}")
+    def rate_limit_check(action): return (True, "OK")
+    def log_action(*args, **kwargs): pass
+
 
 def post_to_linkedin(content):
     """Publish a text post to LinkedIn using Playwright."""
@@ -28,6 +43,23 @@ def post_to_linkedin(content):
 
     if not email or not password:
         print("ERROR: LINKEDIN_EMAIL and LINKEDIN_PASSWORD environment variables required")
+        sys.exit(1)
+
+    # Check DRY_RUN mode
+    if is_dry_run():
+        log_dry_run("linkedin_post", {
+            "content": content[:100] + "..." if len(content) > 100 else content,
+            "length": len(content)
+        })
+        log_action("linkedin", "feed_post", {"content_length": len(content)}, result="dry_run")
+        print("DRY_RUN: Would post to LinkedIn")
+        sys.exit(0)
+
+    # Check rate limit
+    allowed, message = rate_limit_check("linkedin")
+    if not allowed:
+        print(f"RATE_LIMIT: {message}")
+        log_action("linkedin", "feed_post", {"content_length": len(content)}, result="rate_limited")
         sys.exit(1)
 
     try:
@@ -84,10 +116,12 @@ def post_to_linkedin(content):
 
             browser.close()
             print("POST_SUCCESS")
+            log_action("linkedin", "feed_post", {"content_length": len(content)}, result="success")
             sys.exit(0)
 
     except Exception as e:
         print(f"ERROR: {e}")
+        log_action("linkedin", "feed_post", {"content_length": len(content)}, result=f"error: {e}")
         sys.exit(1)
 
 

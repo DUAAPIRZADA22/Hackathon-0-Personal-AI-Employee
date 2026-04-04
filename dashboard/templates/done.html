@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{% block title %}Completed Tasks - AI Employee{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12 d-flex justify-content-between align-items-center">
+        <h2><i class="bi bi-check-circle"></i> Completed Tasks</h2>
+        <span class="badge bg-success">{{ files|length }} completed</span>
+    </div>
+</div>
+
+{% if files %}
+<div class="alert alert-success">
+    <i class="bi bi-trophy"></i> Great progress! Showing last 50 completed tasks.
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-striped mb-0">
+                        <thead>
+                            <tr>
+                                <th>Task</th>
+                                <th>Completed</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for file in files %}
+                            <tr>
+                                <td>
+                                    <strong>{{ file.title }}</strong>
+                                    <br>
+                                    <small class="text-muted">{{ file.name }}</small>
+                                </td>
+                                <td>{{ file.modified }}</td>
+                                <td>
+                                    <button class="btn btn-sm btn-outline-light" onclick="viewFile('Done/{{ file.name }}')">
+                                        <i class="bi bi-eye"></i> View
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="alert alert-info">
+    <i class="bi bi-info-circle"></i> No completed tasks yet. Tasks will appear here after completion.
+</div>
+{% endif %}
+
+<!-- File View Modal -->
+<div class="modal fade" id="fileModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content" style="background-color: var(--card-bg); border: 1px solid var(--border);">
+            <div class="modal-header">
+                <h5 class="modal-title" id="fileModalTitle">Task Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <pre id="fileModalContent" style="background: var(--primary-bg); padding: 1rem; border-radius: 6px; max-height: 500px; overflow-y: auto;">Loading...</pre>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+async function viewFile(path) {
+    const modal = new bootstrap.Modal(document.getElementById('fileModal'));
+    const title = document.getElementById('fileModalTitle');
+    const content = document.getElementById('fileModalContent');
+
+    modal.show();
+    title.textContent = path;
+    content.textContent = 'Loading...';
+
+    try {
+        const response = await fetch('/api/file/' + path);
+        const result = await response.json();
+
+        if (result.error) {
+            content.textContent = 'Error: ' + result.error;
+        } else {
+            content.textContent = result.content || result.raw || '(Empty file)';
+        }
+    } catch (error) {
+        content.textContent = 'Error loading file: ' + error.message;
+    }
+}
+</script>
+{% endblock %}

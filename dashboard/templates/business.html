@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+
+{% block title %}Business Goals - AI Employee{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2><i class="bi bi-graph-up"></i> Business Goals & Metrics</h2>
+    </div>
+</div>
+
+{% if goals %}
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card stat-card">
+            <div class="stat-value">${{ goals.revenue_target|int }}</div>
+            <div class="stat-label">Monthly Revenue Target</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card stat-card">
+            <div class="stat-value">${{ goals.current_mtd|int }}</div>
+            <div class="stat-label">Current Month To Date</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card stat-card">
+            <div class="stat-value">${{ goals.ytd_total|int }}</div>
+            <div class="stat-label">Year To Date Total</div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-speedometer"></i> Revenue Progress
+            </div>
+            <div class="card-body">
+                {% set progress = (goals.current_mtd / goals.revenue_target * 100)|int %}
+                <div class="progress" style="height: 30px;">
+                    <div class="progress-bar" style="width: {{ progress }}%;" role="progressbar">
+                        {{ progress }}%
+                    </div>
+                </div>
+                <div class="d-flex justify-content-between mt-2 text-muted">
+                    <small>$0</small>
+                    <small>Target: ${{ goals.revenue_target|int }}</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-lightbulb"></i> Key Metrics
+            </div>
+            <div class="card-body">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Metric</th>
+                            <th>Target</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Client Response Time</td>
+                            <td>&lt; 24 hours</td>
+                            <td><span class="badge bg-success">On Track</span></td>
+                        </tr>
+                        <tr>
+                            <td>Invoice Payment Rate</td>
+                            <td>&gt; 90%</td>
+                            <td><span class="badge bg-secondary">No Data</span></td>
+                        </tr>
+                        <tr>
+                            <td>Monthly Revenue</td>
+                            <td>&gt; $10,000</td>
+                            <td>
+                                {% if goals.current_mtd >= goals.revenue_target %}
+                                    <span class="badge bg-success">On Track</span>
+                                {% else %}
+                                    <span class="badge bg-warning">Needs Attention</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Task Completion Rate</td>
+                            <td>&gt; 95%</td>
+                            <td><span class="badge bg-success">Active</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-bell"></i> Alerts
+            </div>
+            <div class="card-body">
+                <div class="alert {% if goals.current_mtd < 5000 %}alert-danger{% elif goals.current_mtd < 8000 %}alert-warning{% else %}alert-success{% endif %}">
+                    <strong>Revenue Status:</strong>
+                    {% if goals.current_mtd >= goals.revenue_target %}
+                        <i class="bi bi-check-circle"></i> On target (${{ goals.current_mtd|int }})
+                    {% elif goals.current_mtd >= 8000 %}
+                        <i class="bi bi-exclamation-triangle"></i> Slightly below target (${{ goals.current_mtd|int }})
+                    {% else %}
+                        <i class="bi bi-exclamation-circle"></i> Below target (${{ goals.current_mtd|int }})
+                    {% endif %}
+                </div>
+
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle"></i>
+                    <strong>Tip:</strong> Review Business_Goals.md to update targets and metrics.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="alert alert-warning">
+    <i class="bi bi-exclamation-triangle"></i>
+    Business goals file not found. Create <code>AI_Employee_Vault/Business_Goals.md</code> to track your business metrics.
+</div>
+{% endif %}
+{% endblock %}

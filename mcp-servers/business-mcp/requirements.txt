@@ -4,9 +4,6 @@
 # MCP Framework
 mcp>=1.0.0
 
-# Email
-smtplib-ssl>=1.0.0
-
 # LinkedIn Automation
 playwright>=1.40.0
 

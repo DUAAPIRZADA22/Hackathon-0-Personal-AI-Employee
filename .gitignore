@@ -23,6 +23,7 @@ secrets/
 *.session
 *.session.json
 sessions/
+whatsapp_session/
 
 # OAuth & Authentication
 oauth_token.json

@@ -1,0 +1,13 @@
+{
+  "1": {
+    "customer_id": 7,
+    "line_items": [
+      {
+        "name": "AI Employee Setup",
+        "quantity": 1,
+        "price": 500.0
+      }
+    ],
+    "created_at": "2026-04-01T23:57:10.487005"
+  }
+}

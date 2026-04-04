@@ -1,0 +1,228 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - AI Employee{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12 d-flex justify-content-between align-items-center">
+        <h2><i class="bi bi-speedometer2"></i> System Dashboard</h2>
+        <div>
+            <button id="refreshBtn" class="btn btn-primary" onclick="toggleAutoRefresh()">
+                <i class="bi bi-arrow-clockwise"></i> Auto Refresh
+            </button>
+            <button class="btn btn-success ms-2" onclick="runAIEmployee()">
+                <i class="bi bi-play-fill"></i> Run Now
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Status Cards -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card stat-card">
+            <div class="stat-value">{{ status.inbox }}</div>
+            <div class="stat-label"><i class="bi bi-inbox"></i> Inbox</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card">
+            <div class="stat-value">{{ status.needs_action }}</div>
+            <div class="stat-label"><i class="bi bi-list-task"></i> Needs Action</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card">
+            <div class="stat-value" style="color: var(--success);">{{ status.done }}</div>
+            <div class="stat-label"><i class="bi bi-check-circle"></i> Completed</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card">
+            <div class="stat-value" style="color: var(--danger);">{{ status.errors }}</div>
+            <div class="stat-label"><i class="bi bi-exclamation-triangle"></i> Errors</div>
+        </div>
+    </div>
+</div>
+
+<!-- System Daemons -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between">
+                <span><i class="bi bi-cpu"></i> System Daemons</span>
+                <small class="text-muted">Auto-refreshing</small>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table mb-0">
+                        <thead>
+                            <tr>
+                                <th>Daemon</th>
+                                <th>Status</th>
+                                <th>CPU</th>
+                                <th>Memory</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for daemon in status.daemons %}
+                            <tr>
+                                <td><strong>{{ daemon.display }}</strong></td>
+                                <td>
+                                    {% if daemon.online %}
+                                        <span class="badge bg-success"><i class="bi bi-check-circle"></i> Online</span>
+                                    {% else %}
+                                        <span class="badge bg-danger"><i class="bi bi-x-circle"></i> Offline</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if daemon.online %}
+                                        <span class="text-info">{{ daemon.cpu_percent }}%</span>
+                                    {% else %}
+                                        <span class="text-muted">--</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if daemon.online %}
+                                        <span class="text-info">{{ daemon.memory_mb }} MB</span>
+                                    {% else %}
+                                        <span class="text-muted">--</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Task Priorities -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-flag"></i> Task Priorities
+            </div>
+            <div class="card-body">
+                <div class="mb-2">
+                    <div class="d-flex justify-content-between">
+                        <span>High Priority</span>
+                        <span class="badge badge-high">{{ status.priorities.high }}</span>
+                    </div>
+                    <div class="progress mt-1">
+                        <div class="progress-bar bg-danger" style="width: {% if status.needs_action > 0 %}{{ (status.priorities.high / status.needs_action * 100)|int }}{% else %}0{% endif %}%"></div>
+                    </div>
+                </div>
+                <div class="mb-2">
+                    <div class="d-flex justify-content-between">
+                        <span>Medium Priority</span>
+                        <span class="badge badge-medium">{{ status.priorities.medium }}</span>
+                    </div>
+                    <div class="progress mt-1">
+                        <div class="progress-bar bg-warning" style="width: {% if status.needs_action > 0 %}{{ (status.priorities.medium / status.needs_action * 100)|int }}{% else %}0{% endif %}%"></div>
+                    </div>
+                </div>
+                <div class="mb-2">
+                    <div class="d-flex justify-content-between">
+                        <span>Low Priority</span>
+                        <span class="badge badge-low">{{ status.priorities.low }}</span>
+                    </div>
+                    <div class="progress mt-1">
+                        <div class="progress-bar bg-success" style="width: {% if status.needs_action > 0 %}{{ (status.priorities.low / status.needs_action * 100)|int }}{% else %}0{% endif %}%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-check-circle"></i> Overall Progress
+            </div>
+            <div class="card-body">
+                <div class="text-center mb-3">
+                    <h2 class="mb-0">{{ status.completion_percent }}%</h2>
+                    <small class="text-muted">{{ status.completed_tasks }} of {{ status.total_tasks }} tasks completed</small>
+                </div>
+                <div class="progress" style="height: 25px;">
+                    <div class="progress-bar bg-success" style="width: {{ status.completion_percent }}%">{{ status.completion_percent }}%</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Logs -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between">
+                <span><i class="bi bi-file-text"></i> Recent Activity</span>
+                <a href="/logs">View All</a>
+            </div>
+            <div class="card-body p-0">
+                <div style="max-height: 300px; overflow-y: auto;">
+                    {% for log in logs %}
+                    <div class="log-entry">
+                        <span class="log-timestamp">{{ log.timestamp }}</span>
+                        <span class="log-level-{{ log.level.lower() }}">[{{ log.level }}]</span>
+                        <span>{{ log.message }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Run Modal -->
+<div class="modal fade" id="runModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content" style="background-color: var(--card-bg); border: 1px solid var(--border);">
+            <div class="modal-header">
+                <h5 class="modal-title">Running AI Employee</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="runOutput" class="log-entry" style="max-height: 300px; overflow-y: auto;">
+                    <p>Starting...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+async function runAIEmployee() {
+    const modal = new bootstrap.Modal(document.getElementById('runModal'));
+    const output = document.getElementById('runOutput');
+
+    modal.show();
+    output.innerHTML = '<p><i class="bi bi-arrow-repeat spin"></i> Running AI Employee...</p>';
+
+    try {
+        const response = await fetch('/api/run', { method: 'POST' });
+        const result = await response.json();
+
+        if (result.success) {
+            output.innerHTML = '<div class="alert alert-success">AI Employee completed successfully!</div>';
+            if (result.stdout) {
+                output.innerHTML += '<pre class="log-entry">' + result.stdout + '</pre>';
+            }
+            setTimeout(() => location.reload(), 2000);
+        } else {
+            output.innerHTML = '<div class="alert alert-danger">Error running AI Employee</div>';
+            if (result.stderr) {
+                output.innerHTML += '<pre class="log-entry">' + result.stderr + '</pre>';
+            }
+        }
+    } catch (error) {
+        output.innerHTML = '<div class="alert alert-danger">Failed to communicate with server</div>';
+    }
+}
+</script>
+{% endblock %}
